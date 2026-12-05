@@ -1,0 +1,108 @@
+<p><a routerLink="/medicos">Volver a médicos</a></p>
+
+@if (errorCarga(); as error) {
+  <p class="alerta" role="alert">{{ error }}</p>
+} @else if (!esNuevo() && !medico()) {
+  <p class="cargando">Cargando…</p>
+} @else {
+  <header class="pagina__cabecera">
+    <div>
+      <h1>{{ medico()?.nombre ?? 'Registrar médico' }}</h1>
+      @if (medico(); as m) {
+        <p>Médico {{ m.tipo.toLowerCase() }}, nº de colegiado {{ m.numeroColegiado }}.</p>
+      } @else {
+        <p>Después de registrarlo podrás definir su horario de consulta.</p>
+      }
+    </div>
+    @if (medico(); as m) {
+      <div class="pagina__acciones">
+        <a class="boton boton--secundario" routerLink="/agenda" [queryParams]="{ medico: m.id }">Ver su agenda</a>
+        <a class="boton boton--secundario" routerLink="/vacaciones" [queryParams]="{ empleado: m.id }">Ver sus vacaciones</a>
+      </div>
+    }
+  </header>
+
+  <section aria-labelledby="titulo-datos">
+    <h2 id="titulo-datos" class="titulo-seccion">Datos</h2>
+
+    @if (errorDatos(); as error) {
+      <p class="alerta" role="alert">{{ error }}</p>
+    }
+
+    <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardarDatos()">
+      <div class="campo">
+        <label for="medico-tipo">Tipo</label>
+        <select id="medico-tipo" formControlName="tipo">
+          @for (t of tipos; track t.valor) {
+            <option [value]="t.valor">{{ t.nombre }}</option>
+          }
+        </select>
+        <span class="campo__ayuda">Solo un sustituto puede cubrir a un titular o interino.</span>
+        <hn-error-campo [control]="formulario.controls.tipo" />
+      </div>
+      <div class="campo">
+        <label for="medico-colegiado">Nº de colegiado</label>
+        <input id="medico-colegiado" formControlName="numeroColegiado" [attr.maxlength]="longitudes.numeroColegiado">
+        <hn-error-campo [control]="formulario.controls.numeroColegiado" />
+      </div>
+
+      <hn-campos-persona prefijo="medico" [empleado]="true" />
+
+      <div class="formulario__pie">
+        <button type="submit" class="boton" [disabled]="guardando()">
+          {{ esNuevo() ? 'Registrar médico' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (medico()) {
+    <section class="seccion" aria-labelledby="titulo-horario">
+      <h2 id="titulo-horario">Horario de consulta</h2>
+      <p class="texto-suave">
+        Puede ser distinto cada día y tener varias franjas, por ejemplo de mañana y de tarde. Los pacientes solo
+        pueden agendar dentro de estas franjas.
+      </p>
+
+      @if (errorHorario(); as error) {
+        <p class="alerta" role="alert">{{ error }}</p>
+      }
+
+      <div class="horario">
+        @for (dia of dias; track dia.valor) {
+          <div class="horario__dia" role="group" [attr.aria-label]="dia.nombre">
+            <span class="horario__nombre">{{ dia.nombre }}</span>
+            <div class="horario__franjas">
+              @for (item of franjasDe(dia.valor); track item.indice) {
+                <div class="franja">
+                  <input type="time" step="900" [value]="item.franja.inicio" [attr.aria-label]="dia.nombre + ', inicio'"
+                         (change)="cambiarFranja(item.indice, 'inicio', $any($event.target).value)">
+                  <span>a</span>
+                  <input type="time" step="900" [value]="item.franja.fin" [attr.aria-label]="dia.nombre + ', fin'"
+                         (change)="cambiarFranja(item.indice, 'fin', $any($event.target).value)">
+                  <button type="button" class="boton boton--texto boton--pequeno" (click)="quitarFranja(item.indice)">
+                    Quitar
+                  </button>
+                </div>
+              } @empty {
+                <span class="texto-suave" style="padding-top: 0.5rem">Sin consulta</span>
+              }
+              <button type="button" class="boton boton--texto boton--pequeno" (click)="anadirFranja(dia.valor)">
+                Añadir franja
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="horario__pie">
+        <button type="button" class="boton" (click)="guardarHorario()" [disabled]="guardando() || !horarioCambiado()">
+          Guardar horario
+        </button>
+        @if (horarioCambiado()) {
+          <button type="button" class="boton boton--secundario" (click)="deshacerHorario()">Deshacer cambios</button>
+        }
+      </div>
+    </section>
+  }
+}

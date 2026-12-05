@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Capa de Dominio: sin dependencias externas ni referencias a otras capas. -->
+  <PropertyGroup>
+    <RootNamespace>HealthNexus.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

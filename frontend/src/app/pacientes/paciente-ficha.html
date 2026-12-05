@@ -1,0 +1,83 @@
+<p><a routerLink="/pacientes">Volver a pacientes</a></p>
+
+@if (errorCarga(); as error) {
+  <p class="alerta" role="alert">{{ error }}</p>
+} @else if (!esNuevo() && !paciente()) {
+  <p class="cargando">Cargando…</p>
+} @else {
+  <header class="pagina__cabecera">
+    <div>
+      <h1>{{ paciente()?.nombre ?? 'Registrar paciente' }}</h1>
+      @if (paciente(); as p) {
+        <p>NIF {{ p.nif }}. Médico asignado: {{ p.medicoNombre }}.</p>
+      }
+    </div>
+    @if (paciente(); as p) {
+      <a class="boton" routerLink="/agenda" [queryParams]="{ medico: p.medicoId, paciente: p.id }">Agendar consulta</a>
+    }
+  </header>
+
+  <div class="ficha-paciente" [class.ficha-paciente--nuevo]="esNuevo()">
+    <section aria-labelledby="titulo-datos">
+      <h2 id="titulo-datos" class="titulo-seccion">Datos personales</h2>
+
+      @if (errorDatos(); as error) {
+        <p class="alerta" role="alert">{{ error }}</p>
+      }
+
+      <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
+        <div class="campo campo--ancho">
+          <label for="paciente-medico">Médico asignado</label>
+          <select id="paciente-medico" formControlName="medicoId">
+            <option [ngValue]="null" disabled>Elige un médico</option>
+            @for (m of medicos(); track m.id) {
+              <option [ngValue]="m.id">{{ m.nombre }} ({{ m.tipo.toLowerCase() }})</option>
+            }
+          </select>
+          <span class="campo__ayuda">Es su médico de referencia; puede pedir consulta con cualquier otro.</span>
+          <hn-error-campo [control]="formulario.controls.medicoId" />
+        </div>
+
+        <hn-campos-persona prefijo="paciente" />
+
+        <div class="formulario__pie">
+          <button type="submit" class="boton" [disabled]="guardando()">
+            {{ esNuevo() ? 'Registrar paciente' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    @if (!esNuevo()) {
+      <section aria-labelledby="titulo-historial">
+        <h2 id="titulo-historial" class="titulo-seccion">Historial médico</h2>
+        @if (historial(); as consultas) {
+          @if (consultas.length === 0) {
+            <p class="vacio">Todavía no ha tenido ninguna consulta.</p>
+          } @else {
+            <ol class="historial">
+              @for (c of consultas; track c.id) {
+                <li class="historial__consulta" [class]="'historial__consulta historial__consulta--' + c.estado.toLowerCase()">
+                  <div class="historial__cabecera">
+                    <span class="historial__fecha">{{ fechaDe(c) }}, {{ horaCorta(c.fechaHora) }}</span>
+                    <hn-sello [texto]="sellos[c.estado].texto" [tono]="sellos[c.estado].tono" />
+                  </div>
+                  <p class="historial__medico">{{ c.medicoNombre }}</p>
+                  <p><span class="texto-suave">Motivo:</span> {{ c.motivo }}</p>
+                  @if (c.diagnostico) {
+                    <p><span class="texto-suave">Diagnóstico:</span> <strong>{{ c.diagnostico }}</strong></p>
+                  }
+                  @if (c.observaciones) {
+                    <p><span class="texto-suave">Observaciones:</span> {{ c.observaciones }}</p>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        } @else {
+          <p class="cargando">Cargando historial…</p>
+        }
+      </section>
+    }
+  </div>
+}

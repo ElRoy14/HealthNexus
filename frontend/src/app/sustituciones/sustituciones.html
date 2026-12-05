@@ -1,0 +1,127 @@
+<header class="pagina__cabecera">
+  <div>
+    <h1>Sustituciones</h1>
+    <p>Qué médico sustituto cubre a qué titular o interino. Las sustituciones terminadas quedan en el historial.</p>
+  </div>
+  <button type="button" class="boton" (click)="abrirIniciar()">Iniciar sustitución</button>
+</header>
+
+<div class="filtros">
+  <label class="casilla">
+    <input type="checkbox" [checked]="soloEnCurso()" (change)="soloEnCurso.set($any($event.target).checked)">
+    Solo las que están en curso
+  </label>
+</div>
+
+@if (error(); as e) {
+  <p class="alerta" role="alert">{{ e }}</p>
+}
+
+@if (sustituciones(); as lista) {
+  @if (lista.length === 0) {
+    <p class="vacio">
+      @if (soloEnCurso()) { Ahora mismo no hay ninguna sustitución en curso. } @else { Todavía no se ha registrado ninguna sustitución. }
+    </p>
+  } @else {
+    <div class="registro-contenedor">
+      <table class="registro">
+        <thead>
+          <tr>
+            <th scope="col">Sustituto</th>
+            <th scope="col">Cubre a</th>
+            <th scope="col">Alta</th>
+            <th scope="col">Baja</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of lista; track s.id) {
+            <tr>
+              <td class="registro__principal"><a [routerLink]="['/medicos', s.medicoSustitutoId]">{{ s.medicoSustitutoNombre }}</a></td>
+              <td><a [routerLink]="['/medicos', s.medicoSustituidoId]">{{ s.medicoSustituidoNombre }}</a></td>
+              <td>{{ fechaCorta(s.fechaAlta) }}</td>
+              <td>{{ fechaCorta(s.fechaBaja) }}</td>
+              <td>
+                @if (s.estaEnCurso) {
+                  <hn-sello texto="En curso" tono="vigente" />
+                } @else {
+                  <hn-sello texto="Terminada" tono="hecho" />
+                }
+              </td>
+              <td>
+                @if (s.estaEnCurso) {
+                  <div class="registro__acciones">
+                    <button type="button" class="boton boton--secundario boton--pequeno" (click)="abrirBaja(s)">Dar de baja</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else if (!error()) {
+  <p class="cargando">Cargando sustituciones…</p>
+}
+
+<hn-panel [titulo]="enBaja() ? 'Dar de baja la sustitución' : 'Iniciar sustitución'" [abierto]="panel() !== null"
+          (cerrar)="panel.set(null)">
+  @if (errorPanel(); as e) {
+    <p class="alerta" role="alert">{{ e }}</p>
+  }
+
+  @if (panel() === 'iniciar') {
+    <form class="formulario formulario--una-columna" [formGroup]="formIniciar" (ngSubmit)="iniciar()">
+      <div class="campo">
+        <label for="sust-sustituto">Médico sustituto</label>
+        <select id="sust-sustituto" formControlName="medicoSustitutoId">
+          <option [ngValue]="null" disabled>Elige un sustituto</option>
+          @for (m of sustitutos(); track m.id) {
+            <option [ngValue]="m.id" [disabled]="m.estaRealizandoSustitucion">
+              {{ m.nombre }}{{ m.estaRealizandoSustitucion ? ' (ya está sustituyendo)' : '' }}
+            </option>
+          }
+        </select>
+        @if (sustitutos().length === 0) {
+          <p class="campo__ayuda">No hay médicos sustitutos. <a routerLink="/medicos/nuevo">Registra uno</a>.</p>
+        }
+        <hn-error-campo [control]="formIniciar.controls.medicoSustitutoId" />
+      </div>
+      <div class="campo">
+        <label for="sust-sustituido">Médico al que cubre</label>
+        <select id="sust-sustituido" formControlName="medicoSustituidoId">
+          <option [ngValue]="null" disabled>Elige un titular o interino</option>
+          @for (m of sustituibles(); track m.id) {
+            <option [ngValue]="m.id">{{ m.nombre }} ({{ m.tipo.toLowerCase() }})</option>
+          }
+        </select>
+        <hn-error-campo [control]="formIniciar.controls.medicoSustituidoId" />
+      </div>
+      <div class="campo">
+        <label for="sust-alta">Fecha de alta</label>
+        <input id="sust-alta" type="date" formControlName="fechaAlta">
+        <hn-error-campo [control]="formIniciar.controls.fechaAlta" />
+      </div>
+      <div class="formulario__pie">
+        <button type="submit" class="boton" [disabled]="guardando()">Iniciar sustitución</button>
+      </div>
+    </form>
+  }
+
+  @if (enBaja(); as s) {
+    <p>{{ s.medicoSustitutoNombre }} deja de cubrir a {{ s.medicoSustituidoNombre }}. La sustitución quedará en el historial.</p>
+    <form class="formulario formulario--una-columna" [formGroup]="formFinalizar" (ngSubmit)="finalizar(s)">
+      <div class="campo">
+        <label for="sust-baja">Fecha de baja</label>
+        <input id="sust-baja" type="date" formControlName="fechaBaja" [min]="s.fechaAlta">
+        <span class="campo__ayuda">No puede ser anterior al alta, el {{ fechaCorta(s.fechaAlta) }}.</span>
+        <hn-error-campo [control]="formFinalizar.controls.fechaBaja" />
+      </div>
+      <div class="formulario__pie">
+        <button type="submit" class="boton" [disabled]="guardando()">Dar de baja</button>
+      </div>
+    </form>
+  }
+</hn-panel>

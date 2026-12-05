@@ -1,0 +1,225 @@
+<header class="pagina__cabecera">
+  <div>
+    <h1>Agenda</h1>
+    <p>Pulsa un hueco libre para agendar una consulta, o una consulta para atenderla o cancelarla.</p>
+  </div>
+</header>
+
+@if (errorCarga(); as error) {
+  <p class="alerta" role="alert">{{ error }}</p>
+}
+
+@if (medicos() === null) {
+  <p class="cargando">Cargando médicos…</p>
+} @else if (medicoActual(); as medico) {
+  <div class="controles">
+    <div class="campo controles__medico">
+      <label for="agenda-medico">Médico</label>
+      <select id="agenda-medico" [value]="medico.id" (change)="irA({ medico: +$any($event.target).value })">
+        @for (m of medicos(); track m.id) {
+          <option [value]="m.id">{{ m.nombre }} ({{ m.tipo.toLowerCase() }})</option>
+        }
+      </select>
+    </div>
+    <div class="controles__dia" role="group" aria-label="Día de la agenda">
+      <button type="button" class="boton boton--secundario" (click)="cambiarDia(-1)">Día anterior</button>
+      <input type="date" aria-label="Fecha" [value]="dia()" (change)="elegirFecha($any($event.target).value)">
+      <button type="button" class="boton boton--secundario" (click)="cambiarDia(1)">Día siguiente</button>
+      @if (!esHoy()) {
+        <button type="button" class="boton boton--texto" (click)="irA({ fecha: hoy })">Volver a hoy</button>
+      }
+    </div>
+  </div>
+
+  <section class="agenda" [attr.aria-busy]="cargandoAgenda()" aria-labelledby="agenda-dia">
+    <header class="agenda__cabecera">
+      <h2 class="agenda__dia" id="agenda-dia">{{ tituloDia() }}</h2>
+      <p class="agenda__medico">
+        <a [routerLink]="['/medicos', medico.id]">{{ medico.nombre }}</a>, médico {{ medico.tipo.toLowerCase() }}
+      </p>
+      @if (hayFranjas()) {
+        <p class="agenda__resumen">{{ resumenDia() }}</p>
+      }
+    </header>
+
+    @if (sustitutoInactivo()) {
+      <p class="alerta alerta--info agenda__aviso">
+        {{ medico.nombre }} es médico sustituto y ahora no cubre a nadie, así que no puede recibir consultas.
+        Para agendarle, <a routerLink="/sustituciones">inicia una sustitución</a>.
+      </p>
+    }
+
+    @if (medico.horarios.length === 0) {
+      <p class="agenda__sin-consulta">
+        {{ medico.nombre }} todavía no tiene horario de consulta.
+        <a [routerLink]="['/medicos', medico.id]">Define su horario</a> para poder agendarle.
+      </p>
+    } @else if (!hayFranjas()) {
+      <div class="agenda__sin-consulta">
+        <p>{{ medico.nombre }} no pasa consulta los {{ nombreDiaActual() }}. Pasa consulta: {{ diasDelMedico().join(', ') }}.</p>
+        @if (proximoDiaConConsulta(); as proximo) {
+          <button type="button" class="boton boton--secundario" (click)="irA({ fecha: proximo })">
+            Ir al {{ fechaLarga(proximo) }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (bloques().length > 0) {
+      <ol class="hoja-agenda" [class.hoja-agenda--cargando]="cargandoAgenda()">
+        @for (bloque of bloques(); track $index) {
+          @switch (bloque.tipo) {
+            @case ('pausa') {
+              <li class="pausa">
+                <span class="renglon__hora">{{ bloque.inicio }}</span>
+                <span class="pausa__texto">Sin consulta hasta las {{ bloque.fin }}</span>
+              </li>
+            }
+            @case ('fin') {
+              <li class="fin">
+                <span class="renglon__hora">{{ bloque.hora }}</span>
+                <span class="fin__texto">Fin de la consulta</span>
+              </li>
+            }
+            @default {
+              @if (bloque.tipo === 'fuera') {
+                <li class="fuera">Fuera del horario actual</li>
+              }
+              @if (bloque.tipo === 'franja' || bloque.tipo === 'fuera') {
+                @for (renglon of bloque.renglones; track renglon.hora) {
+                  <li class="renglon" [class.renglon--en-punto]="renglon.enPunto" [class.renglon--pasado]="renglon.pasado">
+                    <span class="renglon__hora">{{ renglon.hora }}</span>
+                    <div class="renglon__contenido">
+                      @for (consulta of renglon.consultas; track consulta.id) {
+                        <button type="button" class="cita" [class]="'cita cita--' + consulta.estado.toLowerCase()"
+                                (click)="abrirConsulta(consulta)">
+                          <span class="cita__paciente">{{ consulta.pacienteNombre }}</span>
+                          <span class="cita__motivo">{{ consulta.motivo }}</span>
+                          <hn-sello [texto]="sellos[consulta.estado].texto" [tono]="sellos[consulta.estado].tono" />
+                        </button>
+                      }
+                      @if (renglon.libre && !sustitutoInactivo()) {
+                        <button type="button" class="hueco" (click)="abrirHueco(renglon.hora)"
+                                [attr.aria-label]="'Agendar consulta a las ' + renglon.hora">
+                          <span class="hueco__libre">Libre</span>
+                          <span class="hueco__accion" aria-hidden="true">Agendar a las {{ renglon.hora }}</span>
+                        </button>
+                      }
+                    </div>
+                  </li>
+                }
+              }
+            }
+          }
+        }
+      </ol>
+    }
+  </section>
+} @else {
+  <p class="vacio">
+    Todavía no hay médicos registrados. <a routerLink="/medicos/nuevo">Registra el primero</a> para empezar a agendar
+    consultas.
+  </p>
+}
+
+<hn-panel [titulo]="tituloPanel()" [abierto]="seleccion() !== null" (cerrar)="cerrarPanel()">
+  @if (seleccion(); as sel) {
+    @if (errorPanel(); as error) {
+      <p class="alerta" role="alert">{{ error }}</p>
+    }
+
+    @if (sel.tipo === 'hueco') {
+      <form class="formulario formulario--una-columna" [formGroup]="formAgendar" (ngSubmit)="agendar(sel.hora)">
+        <dl class="ficha">
+          <dt>Día</dt>
+          <dd class="primera-mayuscula">{{ tituloDia() }}</dd>
+          <dt>Hora</dt>
+          <dd>{{ sel.hora }}</dd>
+          <dt>Médico</dt>
+          <dd>{{ medicoActual()?.nombre }}</dd>
+        </dl>
+
+        <div class="campo">
+          <label for="agendar-paciente">Paciente</label>
+          <select id="agendar-paciente" formControlName="pacienteId">
+            <option [ngValue]="null" disabled>Elige un paciente</option>
+            @for (p of pacientes(); track p.id) {
+              <option [ngValue]="p.id">{{ p.nombre }} ({{ p.nif }})</option>
+            }
+          </select>
+          <hn-error-campo [control]="formAgendar.controls.pacienteId" />
+          @if (pacientes().length === 0) {
+            <p class="campo__ayuda">No hay pacientes registrados. <a routerLink="/pacientes/nuevo">Registra uno</a>.</p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="agendar-motivo">Motivo de la consulta</label>
+          <textarea id="agendar-motivo" formControlName="motivo" [attr.maxlength]="longitudes.motivo"></textarea>
+          <hn-error-campo [control]="formAgendar.controls.motivo" />
+        </div>
+
+        <div class="formulario__pie">
+          <button type="submit" class="boton" [disabled]="guardando()">Agendar consulta</button>
+        </div>
+      </form>
+    } @else {
+      @let consulta = sel.consulta;
+      <div class="detalle-consulta">
+        <div class="detalle-consulta__sello">
+          @switch (consulta.estado) {
+            @case ('Programada') { <hn-sello texto="Programada" tono="vigente" [grande]="true" /> }
+            @case ('Realizada') { <hn-sello texto="Atendida" tono="hecho" [grande]="true" /> }
+            @case ('Cancelada') { <hn-sello texto="Cancelada" tono="anulado" [grande]="true" /> }
+          }
+        </div>
+
+        <dl class="ficha">
+          <dt>Paciente</dt>
+          <dd><a [routerLink]="['/pacientes', consulta.pacienteId]">{{ consulta.pacienteNombre }}</a></dd>
+          <dt>Médico</dt>
+          <dd>{{ consulta.medicoNombre }}</dd>
+          <dt>Cuándo</dt>
+          <dd class="primera-mayuscula">{{ fechaDe(consulta) }}, a las {{ horaCorta(consulta.fechaHora) }}</dd>
+          <dt>Motivo</dt>
+          <dd class="texto-largo">{{ consulta.motivo }}</dd>
+          @if (consulta.diagnostico) {
+            <dt>Diagnóstico</dt>
+            <dd class="texto-largo">{{ consulta.diagnostico }}</dd>
+          }
+          @if (consulta.observaciones) {
+            <dt>Observaciones</dt>
+            <dd class="texto-largo">{{ consulta.observaciones }}</dd>
+          }
+        </dl>
+
+        @if (consulta.estado === 'Programada') {
+          @if (puedeAtenderse(consulta)) {
+            <form class="formulario formulario--una-columna" [formGroup]="formAtencion" (ngSubmit)="registrarAtencion(consulta)">
+              <div class="campo">
+                <label for="atencion-diagnostico">Diagnóstico</label>
+                <textarea id="atencion-diagnostico" formControlName="diagnostico" [attr.maxlength]="longitudes.diagnostico"></textarea>
+                <hn-error-campo [control]="formAtencion.controls.diagnostico" />
+              </div>
+              <div class="campo">
+                <label for="atencion-observaciones">Observaciones <span class="texto-suave">(opcional)</span></label>
+                <textarea id="atencion-observaciones" formControlName="observaciones" [attr.maxlength]="longitudes.observaciones"></textarea>
+                <hn-error-campo [control]="formAtencion.controls.observaciones" />
+              </div>
+              <div class="formulario__pie">
+                <button type="submit" class="boton" [disabled]="guardando()">Registrar diagnóstico</button>
+              </div>
+            </form>
+          } @else {
+            <p class="texto-suave">El diagnóstico se registra cuando llegue la hora de la consulta.</p>
+          }
+          <div>
+            <button type="button" class="boton boton--peligro" (click)="cancelar(consulta)" [disabled]="guardando()">
+              Cancelar consulta
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+</hn-panel>

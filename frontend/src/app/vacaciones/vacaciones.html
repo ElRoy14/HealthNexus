@@ -1,0 +1,168 @@
+<header class="pagina__cabecera">
+  <div>
+    <h1>Vacaciones</h1>
+    <p>Todo el personal puede pedirlas a partir de su primer año en el centro. Cada solicitud se aprueba o se rechaza.</p>
+  </div>
+</header>
+
+@if (error(); as e) {
+  <p class="alerta" role="alert">{{ e }}</p>
+}
+
+<section aria-labelledby="titulo-pendientes">
+  <h2 id="titulo-pendientes" class="titulo-seccion">Solicitudes pendientes</h2>
+  @if (pendientes(); as lista) {
+    @if (lista.length === 0) {
+      <p class="vacio">No hay solicitudes pendientes de aprobar.</p>
+    } @else {
+      <div class="registro-contenedor">
+        <table class="registro">
+          <thead>
+            <tr>
+              <th scope="col">Empleado</th>
+              <th scope="col">Desde</th>
+              <th scope="col">Hasta</th>
+              <th scope="col" class="numero">Días</th>
+              <th scope="col">Solicitadas el</th>
+              <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of lista; track p.id) {
+              <tr>
+                <td class="registro__principal">
+                  <a routerLink="/vacaciones" [queryParams]="{ empleado: p.empleadoId }">{{ p.empleadoNombre }}</a>
+                </td>
+                <td>{{ fechaCorta(p.fechaInicio) }}</td>
+                <td>{{ fechaCorta(p.fechaFin) }}</td>
+                <td class="numero">{{ p.dias }}</td>
+                <td>{{ fechaCorta(p.fechaSolicitud) }}</td>
+                <td>
+                  <div class="registro__acciones">
+                    <button type="button" class="boton boton--pequeno" (click)="aprobar(p)" [disabled]="ocupado()">Aprobar</button>
+                    <button type="button" class="boton boton--peligro boton--pequeno" (click)="rechazar(p)" [disabled]="ocupado()">Rechazar</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (!error()) {
+    <p class="cargando">Cargando solicitudes…</p>
+  }
+</section>
+
+<section class="seccion" aria-labelledby="titulo-historial">
+  <h2 id="titulo-historial">Historial de un empleado</h2>
+
+  <div class="filtros">
+    <div class="campo" style="min-width: min(24rem, 100%)">
+      <label for="vac-empleado">Empleado</label>
+      <select id="vac-empleado" [value]="empleadoId() ?? ''" (change)="elegirEmpleado($any($event.target).value)">
+        <option value="">Elige un empleado</option>
+        @if (medicos().length) {
+          <optgroup label="Médicos">
+            @for (e of medicos(); track e.id) {
+              <option [value]="e.id" [selected]="e.id === empleadoId()">{{ e.nombre }}</option>
+            }
+          </optgroup>
+        }
+        @if (personal().length) {
+          <optgroup label="Personal de apoyo">
+            @for (e of personal(); track e.id) {
+              <option [value]="e.id" [selected]="e.id === empleadoId()">{{ e.nombre }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </div>
+    @if (empleadoActual()) {
+      <button type="button" class="boton" (click)="abrirSolicitud()">Solicitar vacaciones</button>
+    }
+  </div>
+
+  @if (empleadoActual(); as e) {
+    <p class="texto-suave">
+      {{ e.nombre }}, {{ e.descripcion }}. En el centro desde el {{ fechaCorta(e.fechaIngreso) }}; puede tomar
+      vacaciones a partir del {{ fechaCorta(fechaDerecho()) }}.
+    </p>
+
+    @if (historial(); as anios) {
+      @if (anios.length === 0) {
+        <p class="vacio">No ha pedido vacaciones todavía.</p>
+      }
+      @for (anio of anios; track anio.anio) {
+        <div class="anio">
+          <div class="anio__cabecera">
+            <h3 class="anio__titulo">{{ anio.anio }}</h3>
+            <span class="texto-suave">{{ anio.diasDisfrutados }} días disfrutados, {{ anio.diasPlanificados }} aprobados por disfrutar</span>
+          </div>
+          <div class="registro-contenedor">
+            <table class="registro">
+              <thead>
+                <tr>
+                  <th scope="col">Desde</th>
+                  <th scope="col">Hasta</th>
+                  <th scope="col" class="numero">Días</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span class="visualmente-oculto">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of anio.periodos; track p.id) {
+                  <tr>
+                    <td>{{ fechaCorta(p.fechaInicio) }}</td>
+                    <td>{{ fechaCorta(p.fechaFin) }}</td>
+                    <td class="numero">{{ p.dias }}</td>
+                    <td><hn-sello [texto]="sellos[p.estado].texto" [tono]="sellos[p.estado].tono" /></td>
+                    <td>
+                      <div class="registro__acciones">
+                        @if (p.estado === 'Solicitadas') {
+                          <button type="button" class="boton boton--pequeno" (click)="aprobar(p)" [disabled]="ocupado()">Aprobar</button>
+                          <button type="button" class="boton boton--peligro boton--pequeno" (click)="rechazar(p)" [disabled]="ocupado()">Rechazar</button>
+                        }
+                        @if (puedeMarcarDisfrute(p)) {
+                          <button type="button" class="boton boton--secundario boton--pequeno" (click)="registrarDisfrute(p)" [disabled]="ocupado()">
+                            Marcar como disfrutadas
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    } @else {
+      <p class="cargando">Cargando historial…</p>
+    }
+  }
+</section>
+
+<hn-panel titulo="Solicitar vacaciones" [abierto]="panelAbierto()" (cerrar)="panelAbierto.set(false)">
+  @if (errorPanel(); as e) {
+    <p class="alerta" role="alert">{{ e }}</p>
+  }
+  @if (empleadoActual(); as e) {
+    <p>Para {{ e.nombre }}. La solicitud quedará pendiente hasta que se apruebe.</p>
+    <form class="formulario formulario--una-columna" [formGroup]="formSolicitar" (ngSubmit)="solicitar()">
+      <div class="campo">
+        <label for="vac-inicio">Primer día</label>
+        <input id="vac-inicio" type="date" formControlName="fechaInicio">
+        <hn-error-campo [control]="formSolicitar.controls.fechaInicio" />
+      </div>
+      <div class="campo">
+        <label for="vac-fin">Último día</label>
+        <input id="vac-fin" type="date" formControlName="fechaFin" [min]="formSolicitar.controls.fechaInicio.value">
+        <hn-error-campo [control]="formSolicitar.controls.fechaFin" />
+      </div>
+      <div class="formulario__pie">
+        <button type="submit" class="boton" [disabled]="ocupado()">Solicitar vacaciones</button>
+      </div>
+    </form>
+  }
+</hn-panel>

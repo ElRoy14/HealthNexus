@@ -1,0 +1,14 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.log
+
+# Respaldo local
+respaldo-*.zip
+
+# Frontend compilado (lo genera `ng build` dentro de la WebApi)
+src/HealthNexus.WebApi/wwwroot/

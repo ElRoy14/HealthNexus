@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Capa de Presentación: API REST que expone los casos de uso al frontend Angular. -->
+  <PropertyGroup>
+    <RootNamespace>HealthNexus.WebApi</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HealthNexus.Application\HealthNexus.Application.csproj" />
+    <ProjectReference Include="..\HealthNexus.Infrastructure\HealthNexus.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Documento OpenAPI (/openapi/v1.json) y la página Swagger para probar la API (/swagger). -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+  </ItemGroup>
+
+</Project>

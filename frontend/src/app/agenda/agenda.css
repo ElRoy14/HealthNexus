@@ -1,0 +1,98 @@
+/*
+ * La agenda del día como una hoja de agenda de papel: la hora en el margen, una línea roja que separa
+ * el margen del contenido, una raya por cada cuarto de hora y una más marcada en cada hora en punto.
+ */
+:host { --margen-hora: 5.5rem; display: block; }
+
+.controles { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: end; margin-bottom: 1.75rem; }
+.controles__medico { flex: 1 1 18rem; max-width: 26rem; }
+.controles__dia { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.controles__dia input { width: auto; }
+
+.agenda { border: 1px solid var(--raya-fuerte); border-radius: 8px; overflow: hidden; }
+
+.agenda__cabecera { padding: 1.5rem 1.5rem 1.1rem calc(var(--margen-hora) + 1rem); border-bottom: 2px solid var(--tinta); }
+.agenda__dia { font-size: var(--t-titulo); }
+.agenda__dia::first-letter { text-transform: uppercase; }
+.agenda__medico { margin-top: 0.4rem; font-weight: 600; }
+.agenda__resumen { color: var(--tinta-suave); }
+.agenda__aviso { margin: 1rem 1.5rem 1rem calc(var(--margen-hora) + 1rem); }
+.agenda__sin-consulta {
+  display: grid; gap: 1rem; justify-items: start;
+  padding: 2rem 1.5rem 2rem calc(var(--margen-hora) + 1rem); color: var(--tinta-suave);
+}
+
+.hoja-agenda { list-style: none; margin: 0; padding: 0; position: relative; transition: opacity 150ms; }
+.hoja-agenda--cargando { opacity: 0.55; }
+/* Línea roja de margen. */
+.hoja-agenda::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: var(--margen-hora);
+  border-left: 2px solid var(--margen); opacity: 0.55; pointer-events: none;
+}
+
+.renglon { display: grid; grid-template-columns: var(--margen-hora) 1fr; min-height: 3.1rem; border-top: 1px solid var(--raya); }
+.renglon:first-child { border-top: 0; }
+.renglon--en-punto { border-top-color: var(--raya-fuerte); }
+
+.renglon__hora {
+  font-family: var(--letra-cifras); font-size: var(--t-pequeno); color: var(--tinta-suave);
+  text-align: right; padding: 0.85rem 1rem 0 0;
+}
+.renglon--en-punto .renglon__hora { color: var(--tinta); font-size: var(--t-normal); padding-top: 0.75rem; }
+.renglon--pasado .renglon__hora { opacity: 0.55; }
+
+.renglon__contenido { display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; padding: 0.35rem 1rem 0.35rem 1.1rem; }
+
+/* Hueco libre: discreto hasta que se señala, entonces dice lo que pasará al pulsarlo. */
+.hueco {
+  font: inherit; text-align: left; cursor: pointer; width: 100%;
+  padding: 0.45rem 0.65rem; border: 1px dashed transparent; border-radius: 4px; background: none; color: var(--tinta-suave);
+}
+.hueco__accion { display: none; font-weight: 600; }
+.hueco:hover, .hueco:focus-visible { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); }
+.hueco:hover .hueco__libre, .hueco:focus-visible .hueco__libre { display: none; }
+.hueco:hover .hueco__accion, .hueco:focus-visible .hueco__accion { display: inline; }
+
+/* Consulta: una anotación con el trazo del bolígrafo a la izquierda. */
+.cita {
+  font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: center;
+  padding: 0.5rem 0.75rem; border: 0; border-left: 4px solid var(--azul); border-radius: 0 4px 4px 0;
+  background: #f1f4fc;
+}
+.cita:hover { background: var(--azul-claro); }
+.cita__paciente { font-weight: 700; }
+.cita__motivo {
+  grid-column: 1; color: var(--tinta-suave); font-size: var(--t-pequeno);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cita hn-sello { grid-column: 2; grid-row: 1 / span 2; }
+.cita--realizada { border-left-color: var(--verde); background: #eef6f1; }
+.cita--realizada:hover { background: #e2f0e7; }
+.cita--cancelada { border-left-color: var(--raya-fuerte); background: none; }
+.cita--cancelada .cita__paciente { text-decoration: line-through; color: var(--tinta-suave); font-weight: 600; }
+
+.pausa, .fin { display: grid; grid-template-columns: var(--margen-hora) 1fr; border-top: 1px solid var(--raya-fuerte); }
+.pausa { background: repeating-linear-gradient(-45deg, transparent 0 9px, #edf0f4 9px 10px); }
+.pausa .renglon__hora, .fin .renglon__hora { padding-bottom: 0.85rem; }
+.pausa__texto, .fin__texto { padding: 0.85rem 1.1rem; color: var(--tinta-suave); }
+.fin { border-top: 2px solid var(--tinta); }
+
+.fuera {
+  padding: 0.85rem 1.1rem 0.5rem calc(var(--margen-hora) + 1.1rem); border-top: 2px solid var(--tinta);
+  font-weight: 600; color: var(--tinta-suave);
+}
+
+/* Panel de una consulta. */
+.detalle-consulta { display: grid; gap: 1.5rem; }
+.detalle-consulta__sello { padding: 0.5rem 0 0.25rem 0.5rem; }
+.primera-mayuscula::first-letter { text-transform: uppercase; }
+.texto-largo { white-space: pre-line; font-weight: 400; }
+
+@media (max-width: 40rem) {
+  :host { --margen-hora: 4rem; }
+  .agenda__cabecera { padding-left: 1rem; }
+  .agenda__aviso, .agenda__sin-consulta { margin-left: 1rem; padding-left: 1rem; }
+  .agenda__sin-consulta { margin-left: 0; }
+  .fuera { padding-left: 1rem; }
+}

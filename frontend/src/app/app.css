@@ -1,0 +1,55 @@
+:host { display: block; max-width: 84rem; margin: 0 auto; padding: 1.25rem clamp(0.75rem, 3vw, 2.5rem) 4rem; }
+
+.saltar { position: absolute; left: -100vw; }
+.saltar:focus { left: 1rem; top: 1rem; background: var(--hoja); padding: 0.5rem 1rem; z-index: 10; }
+
+.cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 2rem; padding: 0.5rem 0.25rem 1.5rem; }
+
+.marca { display: inline-flex; align-items: baseline; gap: 0.6rem; color: var(--tinta); text-decoration: none; }
+.marca__nombre { font-size: var(--t-medio); font-weight: 700; letter-spacing: -0.01em; }
+.marca__centro { color: var(--tinta-suave); }
+/* La cruz de los centros de salud, hecha con dos barras: no depende de una imagen. */
+.marca__cruz {
+  width: 1.1rem; height: 1.1rem; align-self: center; flex: none;
+  background:
+    linear-gradient(var(--margen), var(--margen)) center / 100% 34% no-repeat,
+    linear-gradient(var(--margen), var(--margen)) center / 34% 100% no-repeat;
+}
+
+.cabecera__fecha { color: var(--tinta-suave); }
+.cabecera__fecha::first-letter { text-transform: uppercase; }
+
+/* Pestañas de carpeta: la activa se funde con la hoja de abajo. */
+.pestanas { display: flex; gap: 0.25rem; padding-left: 0.75rem; overflow-x: auto; scrollbar-width: thin; position: relative; z-index: 1; }
+.pestana {
+  flex: none; padding: 0.65rem 1.1rem 0.6rem; border-radius: 10px 10px 0 0;
+  border: 1px solid var(--raya-fuerte); border-bottom: 0;
+  background: var(--pestana); color: var(--tinta-suave); text-decoration: none; font-weight: 600;
+  margin-top: 0.35rem;
+}
+.pestana:hover { color: var(--tinta); background: #e6ebf1; }
+.pestana--activa, .pestana--activa:hover {
+  background: var(--hoja); color: var(--tinta); margin-top: 0; padding-top: 0.9rem;
+  box-shadow: 0 1px 0 var(--hoja);
+}
+.pestana:focus-visible { outline-offset: -3px; }
+
+.hoja {
+  display: block; background: var(--hoja); border: 1px solid var(--raya-fuerte); border-radius: 0 10px 10px 10px;
+  box-shadow: var(--sombra-hoja); padding: clamp(1.25rem, 3vw, 2.5rem); min-height: 70vh;
+}
+.hoja:focus { outline: none; }
+
+.avisos { position: fixed; left: 1rem; bottom: 1rem; display: grid; gap: 0.5rem; z-index: 20; max-width: min(28rem, calc(100vw - 2rem)); }
+.aviso {
+  display: flex; gap: 1rem; align-items: start; justify-content: space-between;
+  background: var(--tinta); color: #fff; padding: 0.75rem 0.75rem 0.75rem 1rem; border-radius: var(--radio);
+  border-left: 5px solid #6fd39c; box-shadow: 0 8px 24px -12px rgb(0 0 0 / 50%);
+}
+.aviso--error { border-left-color: #ff8a8f; }
+.aviso__cerrar { background: none; border: 0; color: #fff; font-size: 1.25rem; line-height: 1; cursor: pointer; padding: 0.1rem 0.35rem; }
+
+@media (max-width: 40rem) {
+  .hoja { border-radius: 0 0 10px 10px; }
+  .pestanas { padding-left: 0; }
+}
